@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Control LED y Sensor DHT11</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 50px auto;
+            max-width: 800px;
+            background-color: #f0f0f0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 18px;
+            margin: 10px;
+            cursor: pointer;
+            border-radius: 5px;
+            border: none;
+        }
+
+        .on-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .on-btn:hover {
+            background-color: #45a049;
+        }
+
+        .off-btn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .off-btn:hover {
+            background-color: #da190b;
+        }
+
+        .status {
+            font-size: 24px;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 10px;
+            display: inline-block;
+            min-width: 200px;
+        }
+
+        .led-on {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .led-off {
+            background-color: #ccc;
+            color: #666;
+        }
+
+        .sensor-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 30px auto;
+            flex-wrap: wrap;
+        }
+
+        .sensor-card {
+            background-color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            flex: 1;
+            min-width: 200px;
+            max-width: 250px;
+        }
+
+        .sensor-card h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+
+        .sensor-value {
+            font-size: 48px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .temperature {
+            color: #FF5722;
+        }
+
+        .humidity {
+            color: #2196F3;
+        }
+
+        .sensor-unit {
+            font-size: 18px;
+            color: #666;
+        }
+
+        .error {
+            color: #f44336;
+            font-size: 14px;
+            margin: 10px;
+        }
+
+        .info {
+            color: #666;
+            font-size: 12px;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏠 Control LED y Monitor DHT11</h1>
+
+    <!-- Datos del Sensor -->
+    <div class="sensor-container">
+        <div class="sensor-card">
+            <h3>🌡️ Temperatura</h3>
+            <div class="sensor-value temperature">
+                <span id="temperature-value">
+                    {% if sensor_data.success %}
+                        {{ "%.1f"|format(sensor_data.temperature) }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </span>
+            </div>
+            <div class="sensor-unit">°C</div>
+        </div>
+        
+        <div class="sensor-card">
+            <h3>💧 Humedad</h3>
+            <div class="sensor-value humidity">
+                <span id="humidity-value">
+                    {% if sensor_data.success %}
+                        {{ "%.1f"|format(sensor_data.humidity) }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </span>
+            </div>
+            <div class="sensor-unit">%</div>
+        </div>
+    </div>
+    
+    <div id="sensor-error" class="error" style="display: {% if not sensor_data.success %}block{% else %}none{% endif %};">
+        {% if not sensor_data.success %}{{ sensor_data.error }}{% endif %}
+    </div>
+
+    <!-- Control LED -->
+    <h2>💡 Control del LED</h2>
+    <div class="status {% if led_state %}led-on{% else %}led-off{% endif %}" id="status">
+        Estado: {% if led_state %}🟢 ENCENDIDO{% else %}⚫ APAGADO{% endif %}
+    </div>
+
+    <div>
+        <button class="on-btn" onclick="controlLED('on')">Encender LED</button>
+        <button class="off-btn" onclick="controlLED('off')">Apagar LED</button>
+    </div>
+
+    <p class="info">LED: GPIO 24 | Sensor DHT11: GPIO 4</p>
+
+    <script>
+        function controlLED(action) {
+            const formData = new FormData();
+            formData.append('action', action);
+
+            fetch('/led', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Error al controlar el LED');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error de conexión');
+            });
+        }
+
+        function updateSensorData() {
+            fetch('/sensor')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        document.getElementById('temperature-value').textContent = data.temperature.toFixed(1);
+                        document.getElementById('humidity-value').textContent = data.humidity.toFixed(1);
+                        document.getElementById('sensor-error').style.display = 'none';
+                    } else {
+                        document.getElementById('sensor-error').textContent = 'Error: ' + data.error;
+                        document.getElementById('sensor-error').style.display = 'block';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al leer sensor:', error);
+                    document.getElementById('sensor-error').textContent = 'Error de conexión';
+                    document.getElementById('sensor-error').style.display = 'block';
+                });
+        }
+
+        // Actualizar cada 3 segundos
+        setInterval(updateSensorData, 3000);
+        
+        // Cargar al inicio
+        window.addEventListener('load', updateSensorData);
+    </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Control LED</title>
+    <style>
+        body { font-family: Arial; text-align: center; margin-top: 50px; }
+        button { padding: 15px 30px; font-size: 18px; margin: 10px; cursor: pointer; }
+        .on-btn { background-color: #4CAF50; color: white; border: none; }
+        .off-btn { background-color: #f44336; color: white; border: none; }
+        .status {
+            font-size: 24px;
+            margin: 20px;
+            padding: 20px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .led-on { background-color: #4CAF50; color: white; }
+        .led-off { background-color: #ccc; color: #666; }
+    </style>
+    <script>
+        function controlLED(action) {
+            const formData = new FormData();
+            formData.append('action', action);
+
+            fetch('/led', {
+                method: 'POST',
+                body: formData
+            })
+            .then(() => {
+                // Recargar la página para mostrar el nuevo estado
+                window.location.reload();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error al controlar el LED');
+            });
+
+            return false; // Prevenir envío normal del formulario
+        }
+    </script>
+</head>
+<body>
+<h1>Control del LED</h1>
+
+<div class="status {% if led_state %}led-on{% else %}led-off{% endif %}" id="status">
+    Estado: {% if led_state %}ENCENDIDO{% else %}APAGADO{% endif %}
+</div>
+
+<div>
+    <button class="on-btn" onclick="controlLED('on')">Encender LED</button>
+    <button class="off-btn" onclick="controlLED('off')">Apagar LED</button>
+</div>
+
+<p><small>PIN GPIO: 18 (BCM)</small></p>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Flask
+RPi.GPIO
+adafruit-circuitpython-dht
+adafruit-circuitpython-ads1x15
+adafruit-circuitpython-rgb-display
+adafruit-blinka
+psycopg2-binary
